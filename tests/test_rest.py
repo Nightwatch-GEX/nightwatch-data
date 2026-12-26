@@ -92,6 +92,14 @@ def test_stops_waiting_after_max_wait(api, naps):
     assert naps == [20, 20]
 
 
+def test_gives_up_on_a_lasting_server_error_that_names_a_delay(api, client, naps):
+    api.script["/v1/x"] = [failure(503, "READ_MODEL_UNAVAILABLE", recoverable=True, retry_after_seconds=3)]
+    with pytest.raises(ApiError, match="READ_MODEL_UNAVAILABLE") as caught:
+        client.get("/v1/x")
+    assert naps == [3, 3, 3] and len(api.seen) == 4
+    assert "Check market hours" in caught.value.hint and caught.value.hint.endswith("h")
+
+
 def test_repeats_get_after_dropped_connection_and_html_error(api, client, naps):
     api.script["/v1/x"] = ["cut", (502, {"Content-Type": "text/html"}, b"<html>bad gateway"), OK]
     assert client.get("/v1/x")["data"] == [1]

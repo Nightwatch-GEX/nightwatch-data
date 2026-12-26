@@ -18,6 +18,11 @@ from .response import decode_response, to_error
 if TYPE_CHECKING:
     from .transport import _Remembered
 
+STILL_FAILING = (
+    "Still failing after several retries. Some live data is unavailable while the market is closed. "
+    "Check market hours before trying again."
+)
+
 
 class Request:
     def __init__(
@@ -94,10 +99,14 @@ class Request:
             delay = failure.retry_after
             if delay is None and failure.status not in (502, 503, 504):
                 raise failure
-        if delay is None:
+        # Rate limits and pending data clear with time. A failure may not, so its retries are counted
+        # even when the server names a delay. Futures snapshots answer 503 while the market is closed.
+        if delay is None or (isinstance(failure, ApiError) and failure.status >= 500):
             if self._failures >= self._retries:
+                if self._failures and isinstance(failure, ApiError):
+                    failure.hint = " ".join(filter(None, (STILL_FAILING, failure.hint)))
                 raise failure
-            delay = 2.0**self._failures
+            delay = 2.0**self._failures if delay is None else delay
             self._failures += 1
         pause = max(delay, 0.5) + random.uniform(0, 0.5)
         if not math.isfinite(pause) or pause > self.wait_left or pause >= self.time_left():

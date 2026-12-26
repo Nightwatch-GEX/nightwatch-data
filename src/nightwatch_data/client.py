@@ -42,6 +42,7 @@ class Client(Named):
     The key is read from the GEX_API_KEY environment variable unless given
     (NIGHTWATCH_API_KEY works too).
     ``max_wait`` bounds the sum of retry sleeps for one call, including jitter.
+    ``retries`` bounds repeats after a dropped connection or a server error.
     Network timeouts and pacing before the first attempt are separate.
     """
 

@@ -116,7 +116,7 @@ async def publish(api, ready, stop):
 
 `AsyncClient` 默认总并发 5、每分钟 60 次、排队上限 128，Flow 同时最多一次。可通过 `concurrency`、`rpm`、`max_queue` 调整本机上限。显式 `await api.check(compact=True)` 会应用账户返回的限制。服务端限流头和 429 仍然有效。用 `api.request_status()` 查看并发、排队和冷却时间。需要高频读取同一状态时优先读本机 `latest`。
 
-同一异步客户端、同一预算内同时发出的相同 GET 可以共用一次上游请求，单个等待者取消不会影响其他等待者。`deadline` 限制一次异步调用的总秒数，含排队、请求和重试等待。`timeout` 限制网络操作，`max_wait` 限制单次调用的重试等待。GET 和内部取流凭证可重试，普通 POST 只发送一次。处理 `ApiError` 时读取 `code`、`retry_after`、`recoverable` 和 `request_id`。
+同一异步客户端、同一预算内同时发出的相同 GET 可以共用一次上游请求，单个等待者取消不会影响其他等待者。`deadline` 限制一次异步调用的总秒数，含排队、请求和重试等待。`timeout` 限制网络操作，`max_wait` 限制单次调用的重试等待。GET 和内部取流凭证可重试，普通 POST 只发送一次。断线和服务端错误默认最多重试三次。如果仍反复报 503，请先确认现在是否开盘，期货快照等盘中数据在休市时不可用。处理 `ApiError` 时读取 `code`、`retry_after`、`recoverable` 和 `request_id`。
 
 `max_units` 和 `max_requests` 约束当前客户端。`api.agent(...)` 可进一步限制单个任务。每次实际请求都先预留点数，未知上限时严格预算拒绝。`api.budget.usage` 展示本机估计的使用量、在途和因超时等原因无法确认的占用。每页、重试和取凭证分别计入请求次数，凭证不扣行情点数。本机预算只覆盖经过该实例的调用。账户真实剩余额度以服务端为准。
 
