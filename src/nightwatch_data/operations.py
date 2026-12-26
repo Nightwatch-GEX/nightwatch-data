@@ -104,8 +104,7 @@ def _value(operation: str, name: str, raw: Any, spec: dict[str, Any]) -> str:
         value = ",".join(occ(x, prefix=True) for x in value.split(","))
     if name == "contract_symbol" and operation.startswith("flow."):
         value = occ(value, prefix=True)
-    if "pattern" in spec and not re.fullmatch(spec["pattern"], value):
-        raise ValueError(f"Invalid {name} for {operation}")
+    # The server owns identifier formats, so an older client must not refuse a newer one.
     if "enum" in spec and value not in spec["enum"]:
         raise ValueError(f"{name} must be one of {spec['enum']}")
     if spec.get("type") == "integer" and not re.fullmatch(r"-?[0-9]+", value):

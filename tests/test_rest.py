@@ -100,6 +100,15 @@ def test_gives_up_on_a_lasting_server_error_that_names_a_delay(api, client, naps
     assert "Check market hours" in caught.value.hint and caught.value.hint.endswith("h")
 
 
+def test_suggests_market_hours_only_after_repeated_server_errors(api, naps):
+    for delay, expected in ((40, [40, 40]), (5400, [])):
+        naps.clear()
+        api.script["/v1/x"] = [failure(503, "READ_MODEL_UNAVAILABLE", recoverable=True, retry_after_seconds=delay)]
+        with pytest.raises(ApiError) as caught:
+            Client("k", base_url=api.url).get("/v1/x")
+        assert naps == expected and ("Check market hours" in caught.value.hint) == bool(expected)
+
+
 def test_repeats_get_after_dropped_connection_and_html_error(api, client, naps):
     api.script["/v1/x"] = ["cut", (502, {"Content-Type": "text/html"}, b"<html>bad gateway"), OK]
     assert client.get("/v1/x")["data"] == [1]

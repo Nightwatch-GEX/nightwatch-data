@@ -24,6 +24,12 @@ STILL_FAILING = (
 )
 
 
+def _explained(failure: ApiError | ConnectionFailed, repeated: bool) -> ApiError | ConnectionFailed:
+    if repeated and isinstance(failure, ApiError) and failure.status >= 500:
+        failure.hint = " ".join(filter(None, (STILL_FAILING, failure.hint)))
+    return failure
+
+
 class Request:
     def __init__(
         self,
@@ -93,6 +99,7 @@ class Request:
         if not self.repeat:
             raise failure
         delay = None
+        repeated = self._failures > 0
         if isinstance(failure, ApiError):
             if failure.recoverable is False or failure.status == 404:
                 raise failure
@@ -103,14 +110,12 @@ class Request:
         # even when the server names a delay. Futures snapshots answer 503 while the market is closed.
         if delay is None or (isinstance(failure, ApiError) and failure.status >= 500):
             if self._failures >= self._retries:
-                if self._failures and isinstance(failure, ApiError):
-                    failure.hint = " ".join(filter(None, (STILL_FAILING, failure.hint)))
-                raise failure
+                raise _explained(failure, repeated)
             delay = 2.0**self._failures if delay is None else delay
             self._failures += 1
         pause = max(delay, 0.5) + random.uniform(0, 0.5)
         if not math.isfinite(pause) or pause > self.wait_left or pause >= self.time_left():
-            raise failure
+            raise _explained(failure, repeated)
         if reason := self.budget.refusal(self.budget.account.price(self.operation, self.params)):
             raise BudgetExceeded(reason) from failure
         code = failure.code if isinstance(failure, ApiError) else "connection_failed"

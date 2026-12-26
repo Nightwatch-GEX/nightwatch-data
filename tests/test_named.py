@@ -208,3 +208,9 @@ def test_discovery_limits_and_compaction(api, client):
     assert reply["client_truncated"] and reply["data"] == {"strikes": [1], "source_at": "source"}
     assert reply["http"]["request_id"] == "id"
     assert a.usage.requests == 2
+
+
+@pytest.mark.parametrize("version", ["v3-" + "a" * 64, "b" * 64, "2030:next-format"])
+def test_identifier_formats_are_left_to_the_server(version):
+    bound = bind("flow.file_download", {"date": "2026-12-23", "version": version})
+    assert dict(bound.body) == {"version": version}
