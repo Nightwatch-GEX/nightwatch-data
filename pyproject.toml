@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nightwatch-data"
+description = "Python client for the Nightwatch Data API: US stock, options, futures and gamma exposure (GEX) data over REST and WebSocket."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "Nightwatch Labs, LLC" }]
+dependencies = ["certifi", "requests>=2.28", "websockets>=15.0", "httpx>=0.28.1,<1"]
+keywords = ["market-data", "options-data", "stock-data", "futures", "gamma-exposure", "gex", "options-flow", "websocket", "nightwatch"]
+dynamic = ["version"]
+
+[project.urls]
+Homepage = "https://yehangshe.com/en/"
+Documentation = "https://docs.yehangshe.com"
+"API" = "https://yehangshe.com/en/gamma-exposure-api/"
+
+[tool.setuptools.dynamic]
+version = { attr = "nightwatch_data.version.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+nightwatch_data = ["GUIDE.md", "py.typed", "*.pyi", "operations.json"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["B", "E", "F", "I", "UP"]
